@@ -719,6 +719,10 @@ export function TiptapEditor({
           "prose-editor min-h-[24rem] max-w-none px-4 py-4 text-body-lg leading-relaxed text-ink-950 outline-none",
       },
       transformPastedHTML: cleanPastedHtml,
+      // Keep the caret clear of the pinned header + toolbar (~160px) when
+      // typing or arrowing near the top edge of the viewport.
+      scrollMargin: { top: 200, bottom: 80, left: 0, right: 0 },
+      scrollThreshold: { top: 200, bottom: 80, left: 0, right: 0 },
     },
   });
 
@@ -738,10 +742,21 @@ export function TiptapEditor({
   if (!editor) return null;
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/8">
-      <Toolbar editor={editor} />
-      <TableControls editor={editor} />
-      <EditorContent editor={editor} />
+    // No overflow-hidden here: it would make this box the scroll container
+    // and break position: sticky on the toolbar below.
+    <div className="rounded-2xl bg-white ring-1 ring-slate-900/8">
+      {/* Pinned directly under the sticky admin header. --admin-header-h is
+          measured live by the admin layout; 6.75rem is only the fallback. */}
+      <div
+        className="sticky z-5 rounded-t-2xl bg-white shadow-[0_1px_0_0_rgba(15,23,42,0.06)]"
+        style={{ top: "var(--admin-header-h, 6.75rem)" }}
+      >
+        <Toolbar editor={editor} />
+        <TableControls editor={editor} />
+      </div>
+      <div className="overflow-hidden rounded-b-2xl">
+        <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }

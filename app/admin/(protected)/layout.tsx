@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -73,6 +73,24 @@ function AdminShell({ user, children }: { user: User; children: React.ReactNode 
   const router = useRouter();
   const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Publish the real sticky-header height as --admin-header-h so anything
+  // that pins itself beneath it (e.g. the blog editor toolbar) lines up
+  // exactly, even if the tab row wraps or fonts change its height.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--admin-header-h", `${el.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--admin-header-h");
+    };
+  }, []);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -82,7 +100,7 @@ function AdminShell({ user, children }: { user: User; children: React.ReactNode 
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header ref={headerRef} className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <Link href="/admin" className="flex items-center gap-2.5">
             <Image
